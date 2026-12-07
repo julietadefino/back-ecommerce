@@ -1,0 +1,45 @@
+name: tpo-ecommerce
+services:
+
+  # ---------- 1. Base de datos ----------
+  mysql:
+    image: mysql:8.0                        # imagen oficial: no necesita Dockerfile
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}            # crea la base al arrancar por primera vez
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql           # los datos viven en un volumen: no se pierden
+    healthcheck:                            # "estoy listo" = responde a un ping por TCP
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  # ---------- 2. Back (Spring Boot) ----------
+  backend:
+    build: ./back-ecommerce                 # usa el Dockerfile de la carpeta de adentro
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME}   # "mysql" = nombre del servicio (red interna)
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}             # fijo: los tokens sobreviven a un reinicio
+      APP_AUTH_COOKIESECURE: "false"        # por http la cookie tiene que ser no-secure
+    depends_on:
+      mysql:
+        condition: service_healthy          # espera a que MySQL esté listo de verdad
+    restart: unless-stopped
+    # sin "ports": el back NO se expone; solo lo ve Nginx por la red interna
+
+  # ---------- 3. Front (Nginx + React) ----------
+  frontend:
+    build: ../front-ecommerce               # el repo del front, clonado al lado
+    ports:
+      - "${FRONT_PORT}:80"                  # lo ÚNICO abierto a tu compu
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  mysql_data:                               # el "disco externo" de MySQL
