@@ -1,12 +1,7 @@
-# Lo que compila tu compu: la imagen compila su propia versión
 target/
-
-# Configuración de los IDEs
 .idea/
 .vscode/
 *.iml
-
-# Archivos que no hacen falta para compilar ni correr el back
 HELP.md
 README.md
 docs/
