@@ -1,0 +1,9 @@
+target/
+.idea/
+.vscode/
+*.iml
+HELP.md
+README.md
+docs/
+TPO_Ecommerce_Collection.json
+compose.yaml
